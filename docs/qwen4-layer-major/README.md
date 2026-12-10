@@ -30,3 +30,15 @@ apply/save for `llama_memory_hybrid_idx` including the k-pool and recurrent stat
 2. Speed and sweeps: `llama-server` prompt of ~32K tokens, reports prefill tok/s and the `[INKSTREAM]` GiB streamed line.
    The candidate should show fewer GiB streamed and higher prefill, decode unchanged.
 Set `CAND_ENV` to the flag of the future implementation (planned name `LLAMA_LAYER_MAJOR=1`).
+
+## Watch log
+### 2026-12-11
+- Upstream released **v0.8.2.3** (Dec 10): fixes the #171 server crash, caps per-message checkpoints (the RAM bloat and
+  slower prompt reading in #168), plus Windows/host-memory fixes from #180. Aqas's A/B on his 3080 12 GB: 63K prompt
+  3705 tok/s stock, 4346 tok/s with `LLAMA_CKPT_MSG=0`. No INKB1 extension to qwen4exp; the llama-context.cpp changes
+  are checkpoint-ring (GH171) and image-projector reclaim (VISROT) only. The v0.8.2 prefill/RAM regression Ash was
+  told to avoid is addressed here, so if this port proceeds, re-pin the branch to v0.8.2.3 rather than v0.8.2.2.
+- Cirius0310 added **d2601518** (Dec 9): fixes NaN logits in the hot-expert refill path when a graph's last layer
+  overlaps the lent memory (7/42 prompts bad before, 0/42 after). This is in his moe-cache, not the layer-major
+  scheduler itself, but a port that keeps host-expert lending must carry an equivalent guard: do not refill expert
+  banks that the running graph overlaps or looks up; rebuild that graph without the cache instead.
